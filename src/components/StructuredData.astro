@@ -29,6 +29,12 @@ const data = openShops.map((shop) => {
     priceRange: '€',
     acceptsReservations: false,
     hasMenu: url('/carte'),
+    ...(shop.uberEats && {
+      potentialAction: {
+        '@type': 'OrderAction',
+        target: shop.uberEats,
+      },
+    }),
     sameAs: site.socials.map((s) => s.href),
     openingHoursSpecification: weekOf(shop.hours).flatMap((slots, d) =>
       slots.map(([opens, closes]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: days[d], opens, closes })),

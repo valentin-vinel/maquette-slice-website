@@ -3,7 +3,9 @@ import Layout from '../layouts/Layout.astro';
 import Frame from '../components/Frame.astro';
 import ShopCard from '../components/ShopCard.astro';
 import OpenStatus from '../components/OpenStatus.astro';
-import { shops, site } from '../data/site';
+import { shops, site, deliveryShops } from '../data/site';
+
+const delivery = new Intl.ListFormat('fr', { type: 'conjunction' }).format(deliveryShops.map((s) => s.name));
 ---
 
 <Layout
@@ -16,6 +18,7 @@ import { shops, site } from '../data/site';
         <h1>Un coup de fil suffit</h1>
         <p class="lead">
           {shops.length} boutiques dans le centre-ville d’Avignon. Pour commander à emporter, appelez celle de votre choix.
+          {deliveryShops.length > 0 && <>{' '}{delivery} livre{deliveryShops.length > 1 && 'nt'} aussi via Uber Eats.</>}
         </p>
         <OpenStatus />
       </div>

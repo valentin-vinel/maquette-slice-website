@@ -11,6 +11,7 @@ import Media from '../components/Media.astro';
 import Extras from '../components/Extras.astro';
 import PizzaOfTheMonth from '../components/PizzaOfTheMonth.astro';
 import StructuredData from '../components/StructuredData.astro';
+import DeliveryLinks from '../components/DeliveryLinks.astro';
 import { shops } from '../data/site';
 import { reviews, profiles, overallRating, countLabel, roundedCount } from '../data/reviews';
 import { pizzas, startingPrice, itemId, extrasHint, menuNote, pizzaOfTheMonth } from '../data/menu';
@@ -40,7 +41,7 @@ const half = Math.ceil(pizzas.items.length / 2);
             <OpenStatus />
             <h1>Pizzas artisanales à&nbsp;Avignon</h1>
             <p class="devanture__lead">
-              {shops.length} boutiques dans le centre-ville, des pizzas à emporter. Margherita, Original Pepperoni, Chicken
+              {shops.length} boutiques dans le centre-ville, des pizzas à emporter ou livrées par Uber Eats. Margherita, Original Pepperoni, Chicken
               Ranch, Ooh Honey… à partir de {fromPrice}.
             </p>
             <div class="devanture__actions">
@@ -50,6 +51,7 @@ const half = Math.ceil(pizzas.items.length / 2);
               </a>
               <a href="/carte" class="btn btn--ghost">Voir la carte</a>
             </div>
+            <DeliveryLinks class="devanture__delivery" />
           </div>
         </div>
 
@@ -137,7 +139,7 @@ const half = Math.ceil(pizzas.items.length / 2);
     <div class="container">
       <div class="boutiques__head">
         <h2 id="boutiques-title">Nos {shops.length} boutiques</h2>
-        <p>Dans le centre-ville d’Avignon, à emporter. Pour commander, appelez la boutique de votre choix.</p>
+        <p>Dans le centre-ville d’Avignon, à emporter. Pour commander, appelez la boutique de votre choix, ou faites-vous livrer via Uber Eats.</p>
       </div>
       <div class="boutiques__grid">
         {shops.map((shop) => <ShopCard shop={shop} />)}
@@ -218,6 +220,10 @@ const half = Math.ceil(pizzas.items.length / 2);
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 0.75rem;
+  }
+
+  .devanture__copy :global(.devanture__delivery) {
+    font-size: 1rem;
   }
 
   /* Bandeau bordeaux des boutiques sous le hero, comme le bloc EXTRA de la carte. */

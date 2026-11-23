@@ -11,7 +11,7 @@ web
 Primary visitors are people in and around **Avignon**, mostly on their phone:
 
 - **Locals and regulars** checking whether Slice is open now, what is on the menu, and what it costs.
-- **People ready to order**, whose next step is a phone call to order for takeaway.
+- **People ready to order**, whose next step is a phone call to order for takeaway, or ordering delivery on Uber Eats.
 - **Newcomers and visitors** (the print menu is bilingual FR/EN, so tourists are a real audience) who need to be convinced to come in and to find the place.
 
 ## Product Purpose
@@ -24,7 +24,7 @@ Generous **40 cm pizzas** with an American/NY-pizzeria menu (Original Pepperoni,
 
 ## Operating Context
 
-- Service mode: **takeaway only. No dine-in, no delivery.**
+- Service mode: **takeaway, no dine-in.** Delivery only through **Uber Eats**, for Carnot and République (client, 2026-11-23); the site links to each shop's Uber Eats page. The phone call stays the primary action. The Uber Eats menu has its own formulas that the site does not show (the site lists whole pizzas only); Uber Eats prices are not confirmed to match the shop's. No official Uber Eats logo on hand: do not draw one.
 - Ordering happens by phone or at the counter; there is no online ordering or payment. The site offers an order list (« Ma commande ») the visitor builds from the menu (pizzas with optional extras) and keeps on screen while phoning a shop; it is never sent.
 - Pricing structure: whole pizza (40 cm), slice (¼ pizza; "slices are also available as whole pizzas"), extras (toppings added at 2–4 €), desserts, canned/bottled soft drinks by size (33 cl / 1,5 L).
 - Print menus are bilingual: French name/description with the English translation beneath.

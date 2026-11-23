@@ -1,0 +1,62 @@
+---
+// « Ou en livraison sur Uber Eats : Carnot ↗ · République ↗ » (accueil, panier).
+// Liens tirés de `uberEats` dans site.ts ; rien n'est affiché si aucune boutique ne livre.
+import Icon from './Icon.astro';
+import { deliveryShops } from '../data/site';
+
+interface Props {
+  label?: string;
+  class?: string;
+}
+
+const { label = 'Ou en livraison sur Uber Eats', class: className } = Astro.props;
+---
+
+{
+  deliveryShops.length > 0 && (
+    <p class:list={['delivery', className]}>
+      <span class="delivery__label">
+        <Icon name="scooter" />
+        {label}&nbsp;:
+      </span>
+      <span class="delivery__links">
+        {deliveryShops.map((shop) => (
+          <a href={shop.uberEats} class="link-arrow link-arrow--out" target="_blank" rel="noopener noreferrer">
+            {shop.name}
+            <Icon name="external" />
+            <span class="visually-hidden">(Uber Eats, nouvel onglet)</span>
+          </a>
+        ))}
+      </span>
+    </p>
+  )
+}
+
+<style>
+  .delivery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1.1rem;
+    margin: 0;
+  }
+
+  /* Les liens restent côte à côte : jamais de retour à la ligne entre eux. */
+  .delivery__links {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1.1rem;
+    white-space: nowrap;
+  }
+
+  /* Icône en ligne dans le texte (pas en flex), pour que la ligne de base soit celle du texte
+     et s'aligne sur celle des liens. */
+  .delivery__label :global(svg) {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    margin-right: 0.45rem;
+    vertical-align: -0.28em;
+    color: var(--color-primary);
+  }
+</style>

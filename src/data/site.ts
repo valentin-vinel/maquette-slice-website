@@ -17,6 +17,7 @@ export type Shop = {
   mapsUrl: string;
   hours: Hours;
   closed?: boolean; // fermée temporairement : ni horaires, ni appel, statut « Fermée temporairement »
+  uberEats?: string; // page de la boutique sur Uber Eats (sans paramètres de suivi) ; absente = pas de livraison
 };
 
 // Horaires d'hiver, propres à chaque boutique.
@@ -49,6 +50,7 @@ export const shops: Shop[] = [
     phone: '04 86 34 14 26',
     mapsUrl: maps('45 rue Carnot'),
     hours: carnotHours,
+    uberEats: 'https://www.ubereats.com/fr/store/slice-pizza-carnot/dy2umLwxWeWM3CiIEOZjVw',
   },
   {
     id: 'republique',
@@ -58,6 +60,7 @@ export const shops: Shop[] = [
     phone: '04 90 26 54 92',
     mapsUrl: maps('26 rue de la République'),
     hours: republiqueHours,
+    uberEats: 'https://www.ubereats.com/fr/store/slice-pizza-republique/Dg6KkdK4Xt-Dy38NViPf6Q',
   },
   {
     id: 'henri-fabre',
@@ -74,11 +77,14 @@ export const shops: Shop[] = [
 // Boutiques qu'on peut appeler en ce moment (panier, statut d'ensemble).
 export const openShops = shops.filter((s) => !s.closed);
 
+// Boutiques ouvertes qui livrent via Uber Eats (accueil, panier, fiches boutiques).
+export const deliveryShops = openShops.filter((s): s is Shop & { uberEats: string } => !!s.uberEats);
+
 export const site = {
   name: 'Slice',
   tagline: 'Pizzeria à Avignon',
   description:
-    'Slice, pizzeria dans le centre-ville d’Avignon : trois boutiques, des pizzas de 40 cm à emporter. Margherita, Original Pepperoni, Chicken Ranch, Ooh Honey…',
+    'Slice, pizzeria dans le centre-ville d’Avignon : trois boutiques, des pizzas de 40 cm à emporter ou en livraison sur Uber Eats. Margherita, Original Pepperoni, Chicken Ranch, Ooh Honey…',
   email: 'sliceavignonpizza@gmail.com',
   // Image d'aperçu des partages (WhatsApp, Facebook…) : JPG 1200 × 630 dans public/. PROVISOIRE (tirée de pizza-1.jpg).
   ogImage: '/og-image.jpg',

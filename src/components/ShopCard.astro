@@ -1,5 +1,5 @@
 ---
-// Fiche d'une boutique : nom, adresse, statut en direct, horaires, appel et itinéraire.
+// Fiche d'une boutique : nom, adresse, statut en direct, horaires, appel, itinéraire et livraison Uber Eats.
 import Icon from './Icon.astro';
 import Hours from './Hours.astro';
 import OpenStatus from './OpenStatus.astro';
@@ -47,6 +47,15 @@ const Heading = headingLevel;
       <Icon name="pin" />
       Itinéraire
     </a>
+    {
+      !shop.closed && shop.uberEats && (
+        <a href={shop.uberEats} class="btn btn--ghost shop__map shop__delivery" target="_blank" rel="noopener noreferrer">
+          <Icon name="scooter" />
+          Uber Eats
+          <span class="visually-hidden">(livraison, nouvel onglet)</span>
+        </a>
+      )
+    }
   </div>
 </article>
 

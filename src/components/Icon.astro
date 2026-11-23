@@ -1,6 +1,6 @@
 ---
 interface Props {
-  name: 'phone' | 'pin' | 'arrow' | 'clock' | 'mail' | 'play' | 'pause' | 'star' | 'instagram' | 'facebook' | 'bag' | 'close' | 'plus' | 'minus' | 'external';
+  name: 'phone' | 'pin' | 'arrow' | 'clock' | 'mail' | 'play' | 'pause' | 'star' | 'instagram' | 'facebook' | 'bag' | 'close' | 'plus' | 'minus' | 'external' | 'scooter';
 }
 
 const { name } = Astro.props;
@@ -92,6 +92,17 @@ const { name } = Astro.props;
       <>
         <path d="M7 17 17 7" />
         <path d="M8.5 7H17v8.5" />
+      </>
+    )
+  }
+  {
+    name === 'scooter' && (
+      <>
+        <circle cx="6" cy="15" r="2.6" />
+        <circle cx="18" cy="15" r="2.6" />
+        <path d="M8.6 15h6.8l-2.4-8H9.5" />
+        <path d="M15.4 15 17 8.5h3" />
+        <path d="M3 7.5h5v4H3z" />
       </>
     )
   }

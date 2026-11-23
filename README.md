@@ -1,6 +1,6 @@
 # Slice — site vitrine de pizzeria
 
-Site vitrine de **Slice**, pizzeria à Avignon : trois boutiques dans le centre-ville, des pizzas de 40 cm, uniquement à emporter (ni sur place, ni en livraison).
+Site vitrine de **Slice**, pizzeria à Avignon : trois boutiques dans le centre-ville, des pizzas de 40 cm, à emporter (pas de consommation sur place) ; Carnot et République livrent aussi via Uber Eats.
 
 Site statique construit avec [Astro](https://astro.build) 7, en CSS pur, sans framework. Tout le contenu est en français.
 

@@ -5,6 +5,7 @@
 import Icon from './Icon.astro';
 import OpenStatus from './OpenStatus.astro';
 import { openShops, telHref } from '../data/site';
+import DeliveryLinks from './DeliveryLinks.astro';
 import { extraCatalog, formatPrice } from '../data/menu';
 ---
 
@@ -57,6 +58,10 @@ import { extraCatalog, formatPrice } from '../data/menu';
           ))
         }
       </ul>
+      <DeliveryLinks class="cart__delivery" />
+      <p class="cart__note cart__delivery-note">
+        Sur Uber Eats, la carte et les formules sont celles de l’application : cette liste n’y est pas reprise.
+      </p>
     </section>
 
     <p class="visually-hidden" aria-live="polite" data-cart-live></p>
@@ -359,8 +364,9 @@ import { extraCatalog, formatPrice } from '../data/menu';
     cursor: pointer;
   }
 
+  /* Poussé en bas du panneau (desktop) : les produits en haut, le contact en bas. */
   .cart__call {
-    margin-top: 0.5rem;
+    margin-top: auto;
     padding-top: 1.25rem;
     border-top: 2px solid var(--color-primary);
   }
@@ -376,6 +382,16 @@ import { extraCatalog, formatPrice } from '../data/menu';
     margin: 0 0 1rem;
     font-size: 0.95rem;
     color: var(--color-muted);
+  }
+
+  .cart__call :global(.cart__delivery) {
+    margin-top: 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  .cart__delivery-note {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
   }
 
   .cart__shops {
