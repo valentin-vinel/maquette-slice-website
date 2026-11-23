@@ -44,6 +44,7 @@ const half = Math.ceil(pizzas.items.length / 2);
               {shops.length} boutiques dans le centre-ville, des pizzas à emporter ou livrées par Uber Eats. Margherita, Original Pepperoni, Chicken
               Ranch, Ooh Honey… à partir de {fromPrice}.
             </p>
+            <div class="devanture__cta">
             <div class="devanture__actions">
               <a href="#boutiques" class="btn">
                 <Icon name="phone" />
@@ -51,7 +52,8 @@ const half = Math.ceil(pizzas.items.length / 2);
               </a>
               <a href="/carte" class="btn btn--ghost">Voir la carte</a>
             </div>
-            <DeliveryLinks class="devanture__delivery" />
+            <DeliveryLinks class="devanture__delivery" label="Livraison Uber Eats" />
+            </div>
           </div>
         </div>
 
@@ -219,11 +221,34 @@ const half = Math.ceil(pizzas.items.length / 2);
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
+  }
+
+  /* Boutons + livraison : un bloc de la largeur des boutons, la livraison centrée dessous. */
+  .devanture__cta {
+    display: grid;
+    gap: 1.1rem;
     margin-top: 0.75rem;
   }
 
+  /* Livraison : libellé en capitales et liens, centrés sous les boutons. Plus visible qu'une
+     ligne de texte, sans concurrencer « Appeler » (seul bouton plein). */
   .devanture__copy :global(.devanture__delivery) {
-    font-size: 1rem;
+    justify-content: center;
+    gap: 0.4rem 1.1rem;
+    font-size: 1.05rem; /* comme les boutons */
+  }
+
+  .devanture__copy :global(.devanture__delivery .delivery__label) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .devanture__copy :global(.devanture__delivery .delivery__label svg) {
+    width: 1.5em;
+    height: 1.5em;
+    vertical-align: -0.38em;
   }
 
   /* Bandeau bordeaux des boutiques sous le hero, comme le bloc EXTRA de la carte. */
@@ -478,6 +503,11 @@ const half = Math.ceil(pizzas.items.length / 2);
   @media (max-width: 640px) {
     .devanture__actions {
       flex-direction: column;
+      align-self: stretch;
+      width: 100%;
+    }
+
+    .devanture__cta {
       align-self: stretch;
       width: 100%;
     }
