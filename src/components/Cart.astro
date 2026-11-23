@@ -610,5 +610,15 @@ import { extraCatalog, formatPrice } from '../data/menu';
     .cart__inner {
       min-height: 0;
     }
+
+    /* Commande non vide : la feuille prend sa hauteur maximale pour que le contact
+       (poussé par margin-top: auto) se place en bas, sous les produits. */
+    .cart:not(.config):not(.is-empty) {
+      height: 88dvh;
+    }
+
+    .cart:not(.config):not(.is-empty) .cart__inner {
+      min-height: 100%;
+    }
   }
 </style>
