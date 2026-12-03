@@ -6,10 +6,10 @@ import { Picture } from 'astro:assets';
 import MenuItem from './MenuItem.astro';
 import { pizzaOfTheMonth, pizzas, itemId } from '../data/menu';
 
-const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/menu/*.jpg', { eager: true });
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/menu/pizza-du-mois/*.jpg', { eager: true });
 const photoOf = (name: string) => {
-  const photo = photos[`../assets/menu/${name}.jpg`]?.default;
-  if (!photo) throw new Error(`Photo introuvable : src/assets/menu/${name}.jpg (pizza du mois)`);
+  const photo = photos[`../assets/menu/pizza-du-mois/${name}.jpg`]?.default;
+  if (!photo) throw new Error(`Photo introuvable : src/assets/menu/pizza-du-mois/${name}.jpg (pizza du mois)`);
   return photo;
 };
 

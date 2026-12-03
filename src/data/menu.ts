@@ -57,20 +57,20 @@ export const menu: MenuSection[] = [
 
 // Pizza du mois (accueil sous la devanture, et en tête de /carte), à mettre à jour chaque mois.
 // Tant que `item` est vide, le bloc n'est pas affiché. Elle se commande comme les autres pizzas
-// (configurateur + extras). Photo : déposer le fichier dans src/assets/menu/ et renseigner `photo`.
+// (configurateur + extras). Photo : déposer les fichiers dans src/assets/menu/pizza-du-mois/ et renseigner `photo`.
 // `photoAlt` : texte alternatif de la photo. `detail` (optionnelle) : seconde photo, seulement sur l'accueil.
 export const pizzaOfTheMonth: { month: string; item?: MenuItem; photoAlt?: string; detail?: { photo: string; alt: string } } = {
-  month: 'Novembre',
+  month: 'Décembre',
   item: {
     name: 'Pizza du mois',
-    description: 'Crème de potiron, reblochon AOP, oignons rôtis, mozzarella, jambon cru fumé. Après cuisson : noix et miel pimenté maison',
+    description: 'Crème de truffe noire, mozzarella fior di latte.\nAprès cuisson : jambon blanc artisanal à la truffe, copeaux de parmigiano reggiano, huile d’olive',
     price: 16,
-    photo: 'pizza-novembre',
+    photo: 'pizza-decembre',
   },
   photoAlt: 'La pizza du mois tenue sur une pelle, vue de dessus.',
   detail: {
-    photo: 'pizza-novembre-detail',
-    alt: 'Gros plan sur la pizza du mois : jambon cru fumé, noix et filet de miel pimenté sur la crème de potiron.',
+    photo: 'pizza-decembre-detail',
+    alt: 'Gros plan sur la pizza du mois : jambon blanc à la truffe et copeaux de parmigiano reggiano sur la crème de truffe noire.',
   },
 };
 

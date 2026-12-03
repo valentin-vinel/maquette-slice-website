@@ -162,6 +162,7 @@ if (item.photo && !photo) throw new Error(`Photo introuvable : src/assets/menu/$
 
   p {
     grid-area: desc;
+    white-space: pre-line; /* « Après cuisson » à la ligne (\n dans menu.ts) */
     margin: 0.3rem 0 0;
     max-width: 52ch;
     font-size: 0.92rem;
