@@ -10,6 +10,7 @@ import MenuItem from '../components/MenuItem.astro';
 import Media from '../components/Media.astro';
 import Extras from '../components/Extras.astro';
 import PizzaOfTheMonth from '../components/PizzaOfTheMonth.astro';
+import Panuozzo from '../components/Panuozzo.astro';
 import StructuredData from '../components/StructuredData.astro';
 import DeliveryLinks from '../components/DeliveryLinks.astro';
 import { shops } from '../data/site';
@@ -80,6 +81,8 @@ const half = Math.ceil(pizzas.items.length / 2);
       </div>
     )
   }
+
+  <Panuozzo />
 
   <section class="section carte" aria-labelledby="carte-title">
     <div class="container">

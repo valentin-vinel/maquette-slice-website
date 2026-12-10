@@ -19,7 +19,7 @@ Il n'y a ni tests ni linter : `npm run build` sert de vérification.
 
 ## Pages
 
-- `/` — accueil : statut ouvert / fermé en direct, les pizzas et les extras, l'histoire de Slice, les avis Google, des photos, les boutiques
+- `/` — accueil : statut ouvert / fermé en direct, la pizza du mois, la nouveauté Panuozzo by Slice (Uber Eats), les pizzas et les extras, l'histoire de Slice, les avis Google, des photos, les boutiques
 - `/carte` — la carte complète : pizzas, extras, desserts, boissons
 - `/contact` — les boutiques : adresse, horaires, téléphone, itinéraire
 - `/mentions-legales` — mentions légales et confidentialité
@@ -42,6 +42,7 @@ Tout le contenu est dans `src/data/`. Les pages ne contiennent pas de texte mét
 | `menu.ts`    | Pizzas, desserts, boissons et extras, avec les prix                                       |
 | `reviews.ts` | Note et nombre d'avis des fiches Google, avis affichés dans le bandeau                    |
 | `about.ts`   | « L'histoire de Slice » : fondateur, texte, portrait                                      |
+| `panuozzo.ts` | « Panuozzo by Slice » : les sandwichs vendus uniquement sur Uber Eats (sans prix), lien vers leur page |
 | `media.ts`   | Photo du hero et photos de la galerie                                                     |
 | `legal.ts`   | Mentions légales : entreprise, SIRET, directeur de la publication, hébergeur             |
 

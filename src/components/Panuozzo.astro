@@ -1,0 +1,444 @@
+---
+// « Nouveauté · Panuozzo by Slice » (accueil, sous la pizza du mois) : données dans src/data/panuozzo.ts.
+// Les photos tournent sur un tambour en 3D (12 cartes : les 6 sandwichs deux fois), vu un peu d'en haut ;
+// le nom et les ingrédients du sandwich de face s'affichent dessous. Rotation automatique, pause au survol,
+// au focus clavier (la carte ciblée vient de face) et via le bouton ; on peut faire tourner en glissant.
+// Animations réduites : pas de rotation automatique. Sans JS : une rangée de photos qui défile à la main.
+// Tout mène à la page Uber Eats : pas de prix ni d'ajout à « Ma commande ».
+import { Picture } from 'astro:assets';
+import Icon from './Icon.astro';
+import { panuozzo } from '../data/panuozzo';
+
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/menu/panuozzo/*.jpg', { eager: true });
+const photoOf = (name: string) => {
+  const photo = photos[`../assets/menu/panuozzo/${name}.jpg`]?.default;
+  if (!photo) throw new Error(`Photo introuvable : src/assets/menu/panuozzo/${name}.jpg (panuozzo)`);
+  return photo;
+};
+
+const { title, intro, note, uberEats, items } = panuozzo;
+// Deux tours de la liste pour remplir le tambour ; la copie est ignorée par les lecteurs d'écran et le clavier.
+const cards = [...items, ...items].map((item, i) => ({ ...item, copy: i >= items.length, index: i % items.length }));
+const first = items[0];
+---
+
+<section class="pz" aria-labelledby="pz-title" data-pz>
+  <div class="container pz__head">
+    <p class="pz__kicker">Nouveauté</p>
+    <h2 id="pz-title">{title}</h2>
+    <p class="pz__intro">{intro}</p>
+  </div>
+
+  <div class="pz__stage" data-pz-stage>
+    <ul class="pz__ring" data-pz-ring aria-label="Les panuozzi">
+      {
+        cards.map((card) => (
+          <li class:list={['pz__card', { 'pz__card--copy': card.copy }]} data-index={card.index} aria-hidden={card.copy ? 'true' : undefined}>
+            <a
+              href={uberEats}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabindex={card.copy ? -1 : undefined}
+              data-name={card.name}
+              data-description={card.description}
+              draggable="false"
+            >
+              <Picture
+                src={photoOf(card.photo)}
+                alt=""
+                class="pz__img"
+                formats={['avif', 'webp']}
+                widths={[320, 480, 660]}
+                sizes="(max-width: 640px) 12rem, 19rem"
+                draggable="false"
+              />
+              <span class="pz__name">
+                Panuozzo {card.name}
+                <span class="visually-hidden"> : {card.description}. Sur Uber Eats (nouvel onglet)</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="container pz__foot">
+    <p class="pz__caption" aria-hidden="true" data-pz-caption>
+      <strong>{first.name}</strong>
+      <span>{first.description}</span>
+    </p>
+    <a href={uberEats} class="btn" target="_blank" rel="noopener noreferrer">
+      Commander sur Uber Eats <Icon name="external" />
+    </a>
+    <p class="pz__note">{note}</p>
+    <button class="pz__toggle" type="button" aria-pressed="false" data-pz-toggle hidden>
+      <span class="pz__pause"><Icon name="pause" /> Mettre en pause</span>
+      <span class="pz__play"><Icon name="play" /> Reprendre la rotation</span>
+    </button>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-pz]');
+  const stage = root?.querySelector<HTMLElement>('[data-pz-stage]');
+  const ring = root?.querySelector<HTMLElement>('[data-pz-ring]');
+  const caption = root?.querySelector<HTMLElement>('[data-pz-caption]');
+  const toggle = root?.querySelector<HTMLButtonElement>('[data-pz-toggle]');
+
+  if (root && stage && ring && caption && toggle) {
+    const cards = [...ring.querySelectorAll<HTMLElement>('.pz__card')];
+    const n = cards.length;
+    const step = 360 / n;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const speed = 0.35; // cartes par seconde
+
+    root.classList.add('is-3d');
+    if (!reduce) toggle.hidden = false;
+
+    let pos = 0; // position en cartes : 0 = première carte de face
+    let target: number | null = null; // carte à amener de face (focus clavier)
+    let hover = false;
+    let paused = reduce;
+    let visible = true;
+    let drag: { x: number; pos: number; moved: boolean } | null = null;
+    let current = -1;
+    let last = performance.now();
+
+    const showCaption = (i: number) => {
+      if (i === current) return;
+      current = i;
+      const link = cards[i].querySelector('a')!;
+      caption.querySelector('strong')!.textContent = link.dataset.name ?? '';
+      caption.querySelector('span')!.textContent = link.dataset.description ?? '';
+    };
+
+    const draw = () => {
+      const w = cards[0].offsetWidth;
+      const r = (w * 1.08) / (2 * Math.tan(Math.PI / n));
+      const rot = -pos * step;
+      ring.style.transform = `translateZ(${-r * 0.55}px) rotateX(-6deg) rotateY(${rot}deg)`;
+      let front = 0;
+      let best = -2;
+      cards.forEach((card, i) => {
+        const cos = Math.cos(((i * step + rot) * Math.PI) / 180);
+        const lit = Math.max(0, cos);
+        card.style.transform = `rotateY(${i * step}deg) translateZ(${r}px)`;
+        card.style.opacity = (0.25 + 0.75 * lit).toFixed(3);
+        card.style.filter = `brightness(${(0.7 + 0.3 * lit).toFixed(3)})`;
+        if (cos > best) {
+          best = cos;
+          front = i;
+        }
+      });
+      showCaption(front);
+    };
+
+    const tick = (t: number) => {
+      const dt = Math.min(64, t - last) / 1000;
+      last = t;
+      if (target !== null) {
+        const d = target - pos;
+        pos += d * Math.min(1, dt * 8);
+        if (Math.abs(d) < 0.001) target = null;
+      } else if (!drag && !hover && !paused) {
+        pos += speed * dt;
+      }
+      draw();
+      if (visible) requestAnimationFrame(tick);
+    };
+
+    // Ne tourne que lorsque la section est à l'écran.
+    new IntersectionObserver(([entry]) => {
+      const was = visible;
+      visible = entry.isIntersecting;
+      if (visible && !was) {
+        last = performance.now();
+        requestAnimationFrame(tick);
+      }
+    }).observe(stage);
+    draw();
+    requestAnimationFrame(tick);
+
+    stage.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') hover = true;
+    });
+    stage.addEventListener('pointerleave', () => (hover = false));
+
+    // Glisser pour faire tourner (souris ou doigt) ; un glisser n'ouvre pas le lien.
+    stage.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, pos, moved: false };
+      target = null;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 6) drag.moved = true;
+      pos = drag.pos - dx / (cards[0].offsetWidth * 0.9);
+    });
+    const endDrag = () => {
+      if (drag?.moved) {
+        stage.dataset.dragged = '';
+        target = Math.round(pos);
+      }
+      drag = null;
+    };
+    addEventListener('pointerup', endDrag);
+    addEventListener('pointercancel', endDrag);
+    stage.addEventListener(
+      'click',
+      (e) => {
+        if ('dragged' in stage.dataset) {
+          e.preventDefault();
+          delete stage.dataset.dragged;
+        }
+      },
+      true,
+    );
+
+    // Clavier : la carte qui prend le focus vient de face, la rotation s'arrête le temps du focus.
+    ring.addEventListener('focusin', (e) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.pz__card');
+      if (!card) return;
+      hover = true;
+      const i = cards.indexOf(card);
+      target = pos + ((((i - pos) % n) + n + n / 2) % n) - n / 2;
+    });
+    ring.addEventListener('focusout', () => (hover = false));
+
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.setAttribute('aria-pressed', String(paused));
+    });
+  }
+</script>
+
+<style>
+  .pz {
+    padding-top: clamp(3.5rem, 8vw, 6rem);
+    text-align: center;
+    /* Le tambour dépasse sur les côtés : on le coupe au bord de l'écran, pas en hauteur. */
+    overflow-x: clip;
+  }
+
+  .pz__kicker {
+    display: inline-block;
+    margin: 0 0 1rem;
+    padding: 0.35rem 0.8rem 0.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .pz__head h2 {
+    margin: 0 0 0.9rem;
+  }
+
+  .pz__intro {
+    max-width: 40ch;
+    margin: 0 auto;
+    font-size: 1.15rem;
+  }
+
+  /* Sans JS : une rangée de photos qui défile à la main. */
+  .pz__stage {
+    margin-top: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .pz__ring {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    padding: 0 1rem 0.75rem;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .pz__card {
+    --w: clamp(12rem, 24vw, 19rem);
+    flex: none;
+    width: var(--w);
+    scroll-snap-align: center;
+  }
+
+  .pz__card--copy {
+    display: none;
+  }
+
+  .pz__card a {
+    display: block;
+    border-radius: var(--radius);
+    color: inherit;
+    text-decoration: none;
+    -webkit-user-drag: none;
+  }
+
+  .pz__card a:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .pz :global(.pz__img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--radius);
+    box-shadow: 0 22px 40px -22px rgb(60 14 20 / 0.55);
+    user-select: none;
+  }
+
+  .pz__name {
+    display: block;
+    margin-top: 0.55rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Avec JS : le tambour en 3D. */
+  .pz.is-3d .pz__stage {
+    position: relative;
+    height: clamp(14rem, 25vw, 21rem);
+    margin-top: 0;
+    perspective: 1400px;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .pz.is-3d .pz__stage:active {
+    cursor: grabbing;
+  }
+
+  .pz.is-3d .pz__ring {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    transform-style: preserve-3d;
+  }
+
+  .pz.is-3d .pz__card {
+    position: absolute;
+    top: 36%;
+    left: 50%;
+    display: block;
+    margin: calc(var(--w) / -3) 0 0 calc(var(--w) / -2);
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+
+  /* De face, le nom est sous le tambour (légende) : on ne le répète pas sur la carte. */
+  .pz.is-3d .pz__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pz__foot {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+  }
+
+  .pz__caption {
+    min-height: 4.4rem;
+    max-width: 46ch;
+    margin: 0 0 0.9rem;
+  }
+
+  .pz__caption strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.35rem;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .pz__caption span {
+    color: var(--color-muted);
+    font-size: 0.98rem;
+  }
+
+  /* Sans JS, la légende ne suit rien : les noms sont sous les photos. */
+  .pz:not(.is-3d) .pz__caption {
+    display: none;
+  }
+
+  .pz__note {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--color-muted);
+  }
+
+  .pz__toggle {
+    display: flex;
+    align-items: center;
+    margin-top: 0.4rem;
+    padding: 0.4rem 0.2rem;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .pz__toggle[hidden] {
+    display: none;
+  }
+
+  .pz__toggle:hover {
+    color: var(--color-primary);
+  }
+
+  .pz__toggle span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .pz__toggle :global(svg) {
+    width: 0.95em;
+    height: 0.95em;
+  }
+
+  .pz__toggle .pz__play,
+  .pz__toggle[aria-pressed='true'] .pz__pause {
+    display: none;
+  }
+
+  .pz__toggle[aria-pressed='true'] .pz__play {
+    display: inline-flex;
+  }
+
+  @media (max-width: 640px) {
+    .pz .btn {
+      width: 100%;
+      padding-inline: 1rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+    }
+  }
+</style>
