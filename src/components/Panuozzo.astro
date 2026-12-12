@@ -1,10 +1,13 @@
 ---
 // « Nouveauté · Panuozzo by Slice » (accueil, sous la pizza du mois) : données dans src/data/panuozzo.ts.
 // Les photos tournent sur un tambour en 3D (12 cartes : les 6 sandwichs deux fois), vu un peu d'en haut ;
-// le nom et les ingrédients du sandwich de face s'affichent dessous. Rotation automatique, pause au survol,
-// au focus clavier (la carte ciblée vient de face) et via le bouton ; on peut faire tourner en glissant.
-// Animations réduites : pas de rotation automatique. Sans JS : une rangée de photos qui défile à la main.
-// Tout mène à la page Uber Eats : pas de prix ni d'ajout à « Ma commande ».
+// le nom et les ingrédients du sandwich de face s'affichent dessous. Le tambour avance d'un sandwich toutes
+// les quelques secondes ; on peut le faire tourner en glissant (souris ou doigt), il s'arrête toujours pile
+// sur un sandwich. Un clic sur un sandwich l'amène de face puis ouvre sa fiche (pop-up : photo, ingrédients,
+// lien Uber Eats). Dès qu'on y touche (glisser, clic), l'avancée automatique s'arrête ; le bouton la relance.
+// Pause aussi au survol et au focus clavier (la carte ciblée vient de face). Animations réduites : pas
+// d'avancée automatique. Sans JS : une rangée de photos qui défile à la main, chaque photo mène à Uber Eats.
+// Pas de prix ni d'ajout à « Ma commande » : on commande sur Uber Eats.
 import { Picture } from 'astro:assets';
 import Icon from './Icon.astro';
 import { panuozzo } from '../data/panuozzo';
@@ -17,6 +20,8 @@ const photoOf = (name: string) => {
 };
 
 const { title, intro, note, uberEats, items } = panuozzo;
+// L'intro, phrase par phrase : une ligne chacune sur desktop.
+const introLines = intro.match(/[^.!?]+[.!?]*/g)?.map((line) => line.trim()) ?? [intro];
 // Deux tours de la liste pour remplir le tambour ; la copie est ignorée par les lecteurs d'écran et le clavier.
 const cards = [...items, ...items].map((item, i) => ({ ...item, copy: i >= items.length, index: i % items.length }));
 const first = items[0];
@@ -26,7 +31,11 @@ const first = items[0];
   <div class="container pz__head">
     <p class="pz__kicker">Nouveauté</p>
     <h2 id="pz-title">{title}</h2>
-    <p class="pz__intro">{intro}</p>
+    <p class="pz__intro">{introLines.map((line, i) => <span>{i > 0 && ' '}{line}</span>)}</p>
+    <button class="pz__toggle" type="button" aria-pressed="false" data-pz-toggle hidden>
+      <span class="pz__pause"><Icon name="pause" /> Mettre en pause</span>
+      <span class="pz__play"><Icon name="play" /> Reprendre la rotation</span>
+    </button>
   </div>
 
   <div class="pz__stage" data-pz-stage>
@@ -54,7 +63,7 @@ const first = items[0];
               />
               <span class="pz__name">
                 Panuozzo {card.name}
-                <span class="visually-hidden"> : {card.description}. Sur Uber Eats (nouvel onglet)</span>
+                <span class="visually-hidden" data-pz-sr> : {card.description}. Sur Uber Eats (nouvel onglet)</span>
               </span>
             </a>
           </li>
@@ -72,11 +81,37 @@ const first = items[0];
       Commander sur Uber Eats <Icon name="external" />
     </a>
     <p class="pz__note">{note}</p>
-    <button class="pz__toggle" type="button" aria-pressed="false" data-pz-toggle hidden>
-      <span class="pz__pause"><Icon name="pause" /> Mettre en pause</span>
-      <span class="pz__play"><Icon name="play" /> Reprendre la rotation</span>
-    </button>
   </div>
+
+  <!-- Fiche d'un sandwich, ouverte au clic sur sa photo (avec JS). -->
+  <dialog class="pzd" data-pz-dialog>
+    <button class="pzd__close" type="button" data-pz-close aria-label="Fermer">
+      <Icon name="close" />
+    </button>
+    {
+      items.map((item, i) => (
+        <article class="pzd__item" data-pz-item={i} hidden>
+          <Picture
+            src={photoOf(item.photo)}
+            alt=""
+            class="pzd__img"
+            formats={['avif', 'webp']}
+            widths={[480, 660]}
+            sizes="(max-width: 640px) 100vw, 36rem"
+          />
+          <div class="pzd__body">
+            <p class="pzd__kicker">Panuozzo</p>
+            <h3 id={`pzd-title-${i}`}>{item.name}</h3>
+            <p class="pzd__desc">{item.description}</p>
+            <a href={uberEats} class="btn" target="_blank" rel="noopener noreferrer">
+              Commander sur Uber Eats <Icon name="external" />
+            </a>
+            <p class="pzd__note">{note}</p>
+          </div>
+        </article>
+      ))
+    }
+  </dialog>
 </section>
 
 <script>
@@ -85,35 +120,69 @@ const first = items[0];
   const ring = root?.querySelector<HTMLElement>('[data-pz-ring]');
   const caption = root?.querySelector<HTMLElement>('[data-pz-caption]');
   const toggle = root?.querySelector<HTMLButtonElement>('[data-pz-toggle]');
+  const dialog = root?.querySelector<HTMLDialogElement>('[data-pz-dialog]');
 
-  if (root && stage && ring && caption && toggle) {
+  if (root && stage && ring && caption && toggle && dialog) {
     const cards = [...ring.querySelectorAll<HTMLElement>('.pz__card')];
     const n = cards.length;
     const step = 360 / n;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const speed = 0.35; // cartes par seconde
+    const dwell = 2.5; // secondes de face avant de passer au sandwich suivant
+
+    // Avec JS, chaque photo ouvre la fiche du sandwich au lieu de mener à Uber Eats.
+    const buttons = cards.map((card) => {
+      const link = card.querySelector('a')!;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pz__open';
+      // Reprend l'attribut de portée d'Astro (data-astro-cid-…) pour que les styles du composant s'appliquent.
+      for (const { name, value } of link.attributes) {
+        if (name.startsWith('data-astro-cid')) button.setAttribute(name, value);
+      }
+      button.setAttribute('aria-haspopup', 'dialog');
+      if (link.tabIndex === -1) button.tabIndex = -1;
+      button.dataset.name = link.dataset.name;
+      button.dataset.description = link.dataset.description;
+      button.append(...link.childNodes);
+      const sr = button.querySelector('[data-pz-sr]');
+      if (sr) sr.textContent = ' : voir les ingrédients';
+      link.replaceWith(button);
+      return button;
+    });
 
     root.classList.add('is-3d');
     if (!reduce) toggle.hidden = false;
 
     let pos = 0; // position en cartes : 0 = première carte de face
-    let target: number | null = null; // carte à amener de face (focus clavier)
+    let target = 0; // carte (entière) vers laquelle le tambour se dirige
+    let wait = 0; // temps passé à l'arrêt, pour l'avancée automatique
     let hover = false;
     let paused = reduce;
     let visible = true;
-    let drag: { x: number; pos: number; moved: boolean } | null = null;
+    let opening: number | null = null; // carte dont la fiche s'ouvre une fois de face
+    let drag: { x: number; pos: number; moved: boolean; vx: number; t: number; lx: number } | null = null;
     let current = -1;
+    let drawn = NaN;
     let last = performance.now();
+
+    const setPaused = (value: boolean) => {
+      paused = value;
+      toggle.setAttribute('aria-pressed', String(paused));
+    };
+
+    // Position la plus proche de `pos` où la carte i est de face.
+    const nearest = (i: number) => pos + ((((i - pos) % n) + n + n / 2) % n) - n / 2;
 
     const showCaption = (i: number) => {
       if (i === current) return;
       current = i;
-      const link = cards[i].querySelector('a')!;
-      caption.querySelector('strong')!.textContent = link.dataset.name ?? '';
-      caption.querySelector('span')!.textContent = link.dataset.description ?? '';
+      caption.querySelector('strong')!.textContent = buttons[i].dataset.name ?? '';
+      caption.querySelector('span')!.textContent = buttons[i].dataset.description ?? '';
     };
 
     const draw = () => {
+      if (pos === drawn) return;
+      drawn = pos;
       const w = cards[0].offsetWidth;
       const r = (w * 1.08) / (2 * Math.tan(Math.PI / n));
       const rot = -pos * step;
@@ -134,15 +203,37 @@ const first = items[0];
       showCaption(front);
     };
 
+    const openDialog = (i: number) => {
+      const index = Number(cards[i].dataset.index);
+      dialog.querySelectorAll<HTMLElement>('[data-pz-item]').forEach((item) => {
+        item.hidden = Number(item.dataset.pzItem) !== index;
+      });
+      dialog.setAttribute('aria-labelledby', `pzd-title-${index}`);
+      dialog.showModal();
+    };
+
     const tick = (t: number) => {
       const dt = Math.min(64, t - last) / 1000;
       last = t;
-      if (target !== null) {
+      if (!drag) {
         const d = target - pos;
-        pos += d * Math.min(1, dt * 8);
-        if (Math.abs(d) < 0.001) target = null;
-      } else if (!drag && !hover && !paused) {
-        pos += speed * dt;
+        if (Math.abs(d) < 0.001) {
+          pos = target;
+          if (opening !== null) {
+            openDialog(opening);
+            opening = null;
+          }
+          if (!paused && !hover && !dialog.open) {
+            wait += dt;
+            if (wait >= dwell) {
+              wait = 0;
+              target += 1;
+            }
+          }
+        } else {
+          pos += d * Math.min(1, dt * 7);
+          wait = 0;
+        }
       }
       draw();
       if (visible) requestAnimationFrame(tick);
@@ -165,21 +256,39 @@ const first = items[0];
     });
     stage.addEventListener('pointerleave', () => (hover = false));
 
-    // Glisser pour faire tourner (souris ou doigt) ; un glisser n'ouvre pas le lien.
+    // Glisser pour faire tourner (souris ou doigt) : le tambour suit, garde un peu d'élan
+    // et s'arrête pile sur un sandwich. Un glisser n'ouvre pas la fiche.
     stage.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, pos, moved: false };
-      target = null;
+      if (e.button !== 0) return;
+      // Au doigt, un glisser n'est suivi d'aucun clic : on oublie le précédent pour ne pas avaler le prochain tap.
+      delete stage.dataset.dragged;
+      drag = { x: e.clientX, pos, moved: false, vx: 0, t: e.timeStamp, lx: e.clientX };
+      opening = null;
     });
     addEventListener('pointermove', (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 6) drag.moved = true;
-      pos = drag.pos - dx / (cards[0].offsetWidth * 0.9);
+      if (!drag.moved && Math.abs(dx) > 6) {
+        drag.moved = true;
+        setPaused(true);
+      }
+      if (!drag.moved) return;
+      const unit = cards[0].offsetWidth * 0.9;
+      pos = drag.pos - dx / unit;
+      const dt = e.timeStamp - drag.t;
+      if (dt > 0) drag.vx = (-(e.clientX - drag.lx) / unit / dt) * 1000; // cartes par seconde
+      drag.t = e.timeStamp;
+      drag.lx = e.clientX;
     });
-    const endDrag = () => {
-      if (drag?.moved) {
+    const endDrag = (e: PointerEvent) => {
+      if (!drag) return;
+      if (drag.moved) {
         stage.dataset.dragged = '';
-        target = Math.round(pos);
+        // Un geste arrêté avant de lâcher ne garde pas d'élan.
+        const vx = e.timeStamp - drag.t < 80 ? drag.vx : 0;
+        const fling = Math.max(-2, Math.min(2, vx * 0.15));
+        target = Math.round(pos + fling);
+        if (reduce) pos = target;
       }
       drag = null;
     };
@@ -190,25 +299,42 @@ const first = items[0];
       (e) => {
         if ('dragged' in stage.dataset) {
           e.preventDefault();
+          e.stopPropagation();
           delete stage.dataset.dragged;
         }
       },
       true,
     );
 
-    // Clavier : la carte qui prend le focus vient de face, la rotation s'arrête le temps du focus.
+    // Clic sur un sandwich : il vient de face, puis sa fiche s'ouvre.
+    buttons.forEach((button, i) => {
+      button.addEventListener('click', () => {
+        setPaused(true);
+        target = Math.round(nearest(i));
+        if (reduce) pos = target;
+        opening = i;
+      });
+    });
+
+    // Clavier : la carte qui prend le focus vient de face, le tambour s'arrête le temps du focus.
     ring.addEventListener('focusin', (e) => {
       const card = (e.target as HTMLElement).closest<HTMLElement>('.pz__card');
       if (!card) return;
       hover = true;
-      const i = cards.indexOf(card);
-      target = pos + ((((i - pos) % n) + n + n / 2) % n) - n / 2;
+      target = Math.round(nearest(cards.indexOf(card)));
+      if (reduce) pos = target;
     });
     ring.addEventListener('focusout', () => (hover = false));
 
     toggle.addEventListener('click', () => {
-      paused = !paused;
-      toggle.setAttribute('aria-pressed', String(paused));
+      setPaused(!paused);
+      wait = 0;
+    });
+
+    // Fiche : fermer avec la croix, Échap (natif) ou un clic à côté.
+    dialog.querySelector('[data-pz-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
     });
   }
 </script>
@@ -271,7 +397,8 @@ const first = items[0];
     display: none;
   }
 
-  .pz__card a {
+  .pz__card a,
+  .pz__open {
     display: block;
     border-radius: var(--radius);
     color: inherit;
@@ -279,7 +406,18 @@ const first = items[0];
     -webkit-user-drag: none;
   }
 
-  .pz__card a:focus-visible {
+  /* Avec JS, la photo devient un bouton qui ouvre la fiche. */
+  .pz__open {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .pz__card a:focus-visible,
+  .pz__open:focus-visible {
     outline-offset: 4px;
   }
 
@@ -389,10 +527,11 @@ const first = items[0];
     color: var(--color-muted);
   }
 
+  /* Entre l'intro et le tambour, centré. */
   .pz__toggle {
     display: flex;
     align-items: center;
-    margin-top: 0.4rem;
+    margin: 1rem auto 0;
     padding: 0.4rem 0.2rem;
     border: 0;
     background: none;
@@ -433,12 +572,164 @@ const first = items[0];
     display: inline-flex;
   }
 
+  /* Fiche d'un sandwich : fenêtre centrée sur desktop, feuille en bas sur mobile. */
+  .pzd {
+    width: min(36rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--color-bg);
+    color: var(--color-text);
+    text-align: left;
+  }
+
+  .pzd::backdrop {
+    background: rgb(28 28 26 / 0.55);
+  }
+
+  .pzd[open] {
+    animation: pzd-in 0.3s var(--ease-out);
+  }
+
+  @keyframes pzd-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+
+  .pzd__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .pzd__close:hover {
+    color: var(--color-primary);
+  }
+
+  .pzd__close :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .pzd :global(.pzd__img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .pzd__body {
+    display: grid;
+    justify-items: start;
+    gap: 0.9rem;
+    padding: 1.5rem clamp(1.25rem, 4vw, 2rem) 2rem;
+  }
+
+  .pzd__kicker {
+    margin: 0 0 -0.6rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .pzd h3 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 2.6rem);
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .pzd__desc {
+    max-width: 44ch;
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+  }
+
+  .pzd__note {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--color-muted);
+  }
+
   @media (max-width: 640px) {
     .pz .btn {
       width: 100%;
       padding-inline: 1rem;
       font-size: 0.95rem;
       letter-spacing: 0.03em;
+    }
+
+    .pzd {
+      width: 100%;
+      max-height: 88dvh;
+      margin: auto 0 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .pzd[open] {
+      animation-name: pzd-up;
+    }
+
+    @keyframes pzd-up {
+      from {
+        transform: translateY(100%);
+      }
+    }
+
+    .pzd__body {
+      justify-items: center;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pzd[open] {
+      animation: none;
+    }
+  }
+
+  /* Desktop : une phrase par ligne, et la composition du sandwich de face sur une seule ligne. */
+  @media (min-width: 1024px) {
+    .pz__intro {
+      max-width: none;
+    }
+
+    .pz__intro span {
+      display: block;
+    }
+
+    /* Le bouton pause descend vers le tambour sans le déplacer : la marge du bas compense. */
+    .pz__toggle {
+      position: relative;
+      z-index: 1; /* au-dessus du haut du tambour, qu'il chevauche */
+      margin: 2.25rem auto -1.25rem;
+    }
+
+    .pz__caption {
+      max-width: none;
+      min-height: 0;
+      white-space: nowrap;
     }
   }
 </style>

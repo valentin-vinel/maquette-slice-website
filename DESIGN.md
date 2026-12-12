@@ -196,7 +196,7 @@ Menus are two equal columns with a clamp(2rem, 6vw, 5rem) gap; they collapse to 
 
 ## Elevation & Depth
 
-Flat. No component casts a shadow. Depth comes from overlap and inversion: the hero band hangs one check below the frame's bottom edge, the frame title's cream ground interrupts the checks, and burgundy and near-black fields reverse the inks. A `--shadow` token exists in the stylesheet but nothing uses it.
+Flat. No component casts a shadow. Depth comes from overlap and inversion: the hero band hangs one check below the frame's bottom edge, the frame title's cream ground interrupts the checks, and burgundy and near-black fields reverse the inks. A `--shadow` token exists in the stylesheet but nothing uses it. One exception, chosen by the client's developer (2026-12-12): the Panuozzo drum photos keep a soft burgundy-tinted drop shadow, which grounds the 3D cards; it does not extend to other surfaces.
 
 **The Printed Sheet Rule.** Surfaces are ink on paper. Show hierarchy with overlap, fields and type weight, not drop shadows or blur.
 
